@@ -211,3 +211,21 @@
 - Remaining before declaring Phase 2 complete:
   - confirm fallback behavior in touch-only browser testing.
   - run a scripted interaction check that covers drag place, click place, fail state lockout, and restart reset.
+
+### 2026-02-14 - Phase 2 Status: Scripted Interaction Check Added
+- Implemented:
+  - Playwright e2e smoke test for Phase 2 core flow.
+  - deterministic test hook for timeout tuning via `?timeoutSec=` query parameter.
+  - stable UI test ids for run state, restart, command cards, ammo counters, and stage.
+- Scripted checks now cover:
+  - drag deploy consumes ammo.
+  - click-to-arm + click deploy consumes ammo.
+  - deployment lockout after run enters `failed`.
+  - restart restores run state and ammo baseline.
+- Verification:
+  - `npm run lint` passes.
+  - `npm run build` passes.
+  - `npm run test:e2e` passes.
+- Phase status:
+  - Phase 2 logical test point is satisfied for desktop milestone scope.
+  - remaining gap to close later: touch-only device verification.

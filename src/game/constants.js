@@ -1,3 +1,16 @@
+function resolveRunTimeoutSec() {
+  if (typeof window === 'undefined') {
+    return 20
+  }
+
+  const queryValue = Number(new URLSearchParams(window.location.search).get('timeoutSec'))
+  if (Number.isFinite(queryValue) && queryValue >= 3 && queryValue <= 120) {
+    return queryValue
+  }
+
+  return 20
+}
+
 export const WORLD_CONFIG = {
   width: 960,
   height: 540,
@@ -6,7 +19,7 @@ export const WORLD_CONFIG = {
   goalRadius: 28,
   gravity: { x: 0, y: 0 },
   reactSampleMs: 100,
-  runTimeoutSec: 20,
+  runTimeoutSec: resolveRunTimeoutSec(),
 }
 
 export const PALETTE = {

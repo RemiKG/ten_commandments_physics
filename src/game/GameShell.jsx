@@ -181,7 +181,12 @@ export function GameShell() {
         </div>
         <div className="hud-group">
           <span className="hud-label">Run State</span>
-          <span className={`hud-value hud-state hud-state-${metrics.runState}`}>{runStateLabel}</span>
+          <span
+            className={`hud-value hud-state hud-state-${metrics.runState}`}
+            data-testid="hud-run-state"
+          >
+            {runStateLabel}
+          </span>
         </div>
         <div className="hud-group">
           <span className="hud-label">Run Time</span>
@@ -211,7 +216,12 @@ export function GameShell() {
           <span className="hud-label">Active Fx</span>
           <span className="hud-value">{metrics.activeEffects}</span>
         </div>
-        <button type="button" className="hud-reset-button" onClick={handleReset}>
+        <button
+          type="button"
+          className="hud-reset-button"
+          onClick={handleReset}
+          data-testid="restart-button"
+        >
           Restart
         </button>
       </header>
@@ -229,6 +239,7 @@ export function GameShell() {
                 onDragStart={(event) => handleCommandDragStart(event, commandment.id)}
                 onDragEnd={handleCommandDragEnd}
                 onClick={() => handleCommandClick(commandment.id)}
+                data-testid={`command-${commandment.id}`}
                 title={
                   (ammo[commandment.id] ?? 0) > 0
                     ? `Drag or click-to-arm ${commandmentNameById[commandment.id]}.`
@@ -240,7 +251,9 @@ export function GameShell() {
                   <h3>{commandment.name}</h3>
                   <p>{commandment.effect}</p>
                 </div>
-                <div className="commandment-ammo">x{ammo[commandment.id]}</div>
+                <div className="commandment-ammo" data-testid={`ammo-${commandment.id}`}>
+                  x{ammo[commandment.id]}
+                </div>
               </li>
             ))}
           </ul>
@@ -253,6 +266,7 @@ export function GameShell() {
           onDrop={handleStageDrop}
           onMouseMove={handleStageMouseMove}
           onClick={handleStageClick}
+          data-testid="simulation-stage"
         >
           <div className="canvas-frame">
             <canvas ref={canvasRef} className="simulation-canvas" />
