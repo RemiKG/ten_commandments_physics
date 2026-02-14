@@ -104,3 +104,15 @@
   - `npm run build` passes.
 - Remaining inside Phase 0:
   - team-level tuning of baseline defaults (naming, styling tokens, and shell ergonomics) before locking.
+
+### 2026-02-14 - Phase 0 Status: Completed, Handoff Ready
+- Phase 0 close-out decision:
+  - accepted current naming, styling tokens, and shell ergonomics as the locked baseline for this hackathon iteration so Phase 1 can proceed without churn.
+- Verification re-run:
+  - `npm run lint` passes.
+  - `npm run build` passes.
+- Phase exit criteria:
+  - all Phase 0 checklist items are complete for this milestone.
+- Next active phase:
+  - Phase 1 - Core Simulation Spine.
+  - immediate focus: collision event pipeline and win/fail state detection on top of the existing world bootstrap/reset path.
