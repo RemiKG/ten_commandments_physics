@@ -100,6 +100,103 @@ function createRadialForceEffect({
   }
 }
 
+function createVelocityBoostEffect({
+  radius,
+  durationMs,
+  cost,
+  fillColor,
+  strokeColor,
+  coreColor,
+  boostStrength,
+}) {
+  const baseZoneEffect = createBaseZoneEffect({
+    radius,
+    durationMs,
+    cost,
+    fillColor,
+    strokeColor,
+    coreColor,
+    effectType: 'velocity_boost',
+  })
+
+  return {
+    ...baseZoneEffect,
+    update(instance, { scene, runState }) {
+      if (runState !== 'running') {
+        return instance
+      }
+
+      const atom = scene.atom
+      const deltaX = instance.x - atom.position.x
+      const deltaY = instance.y - atom.position.y
+      const distance = Math.hypot(deltaX, deltaY)
+      if (distance >= instance.radius) {
+        return instance
+      }
+
+      const currentSpeed = Math.hypot(atom.velocity.x, atom.velocity.y)
+      const hasDirection = currentSpeed > 0.15
+      const baseDirectionX = hasDirection ? atom.velocity.x / currentSpeed : deltaX / Math.max(distance, 1)
+      const baseDirectionY = hasDirection ? atom.velocity.y / currentSpeed : deltaY / Math.max(distance, 1)
+      const boostMagnitude = boostStrength * (1 - distance / instance.radius)
+
+      Body.applyForce(atom, atom.position, {
+        x: baseDirectionX * boostMagnitude,
+        y: baseDirectionY * boostMagnitude,
+      })
+
+      return instance
+    },
+  }
+}
+
+function createVelocityDampenEffect({
+  radius,
+  durationMs,
+  cost,
+  fillColor,
+  strokeColor,
+  coreColor,
+  dampStrength,
+  effectType,
+}) {
+  const baseZoneEffect = createBaseZoneEffect({
+    radius,
+    durationMs,
+    cost,
+    fillColor,
+    strokeColor,
+    coreColor,
+    effectType,
+  })
+
+  return {
+    ...baseZoneEffect,
+    update(instance, { scene, runState }) {
+      if (runState !== 'running') {
+        return instance
+      }
+
+      const atom = scene.atom
+      const deltaX = instance.x - atom.position.x
+      const deltaY = instance.y - atom.position.y
+      const distance = Math.hypot(deltaX, deltaY)
+      if (distance >= instance.radius) {
+        return instance
+      }
+
+      const dampRatio = dampStrength * (1 - distance / instance.radius)
+      const dampFactor = Math.max(0.72, 1 - dampRatio)
+      Body.setVelocity(atom, {
+        x: atom.velocity.x * dampFactor,
+        y: atom.velocity.y * dampFactor,
+      })
+
+      return instance
+    },
+  }
+}
+
 const noopEffect = createBaseZoneEffect({
   radius: 84,
   durationMs: 3600,
@@ -130,18 +227,21 @@ const effectRegistry = {
     strokeColor: '#7ff0ff',
     coreColor: 'rgba(197, 251, 255, 0.92)',
   }),
-  maxwells_demon: createBaseZoneEffect({
+  maxwells_demon: createVelocityBoostEffect({
     radius: 94,
     durationMs: 3200,
     cost: 1,
+    boostStrength: 0.00008,
     fillColor: 'rgba(255, 190, 107, 0.16)',
     strokeColor: '#ffc86f',
     coreColor: 'rgba(255, 219, 170, 0.92)',
   }),
-  absolute_zero: createBaseZoneEffect({
+  absolute_zero: createVelocityDampenEffect({
     radius: 100,
     durationMs: 3500,
     cost: 1,
+    dampStrength: 0.34,
+    effectType: 'freeze_zone',
     fillColor: 'rgba(157, 214, 255, 0.14)',
     strokeColor: '#9fe2ff',
     coreColor: 'rgba(210, 240, 255, 0.9)',
@@ -170,18 +270,22 @@ const effectRegistry = {
     strokeColor: '#9898d2',
     coreColor: 'rgba(188, 188, 229, 0.84)',
   }),
-  time_dilation: createBaseZoneEffect({
+  time_dilation: createVelocityDampenEffect({
     radius: 96,
     durationMs: 3600,
     cost: 1,
+    dampStrength: 0.2,
+    effectType: 'time_dilation',
     fillColor: 'rgba(80, 255, 222, 0.14)',
     strokeColor: '#79f6df',
     coreColor: 'rgba(184, 255, 239, 0.9)',
   }),
-  strong_force: createBaseZoneEffect({
-    radius: 92,
-    durationMs: 3400,
+  strong_force: createRadialForceEffect({
+    radius: 82,
+    durationMs: 3200,
     cost: 1,
+    strength: 0.00009,
+    forceSign: 1,
     fillColor: 'rgba(255, 123, 123, 0.14)',
     strokeColor: '#ff9c9c',
     coreColor: 'rgba(255, 207, 207, 0.9)',

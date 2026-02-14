@@ -248,3 +248,16 @@
 - Remaining before deeper Phase 3 behavior work:
   - implement unique gameplay behavior for each placeholder commandment effect.
   - add per-effect balancing constants and interaction tests beyond deployment smoke coverage.
+
+### 2026-02-14 - Phase 3 Status: Multi-Effect Behavior Expansion
+- Implemented under modular effect API:
+  - Maxwell's Demon: velocity boost zone behavior.
+  - Absolute Zero: aggressive velocity damp/freeze zone behavior.
+  - Time Dilation: softer velocity damp zone behavior.
+  - Strong Force: tighter, stronger attractor behavior.
+- Status of remaining commandments:
+  - Quantum Tunnel, Superposition, Dark Matter, and The Observer remain placeholder zones pending unique mechanics.
+- Verification:
+  - `npm run lint` passes.
+  - `npm run build` passes.
+  - `npm run test:e2e` passes.
