@@ -229,28 +229,55 @@ function drawWorld(ctx, scene, viewportWidth, viewportHeight, commandLayer, nowM
     ctx.fill()
   }
 
+  for (const body of bodies) {
+    if (body.label !== 'atom_clone') {
+      continue
+    }
+
+    ctx.beginPath()
+    ctx.arc(body.position.x, body.position.y, body.circleRadius + 4, 0, Math.PI * 2)
+    ctx.fillStyle = 'rgba(255, 154, 212, 0.28)'
+    ctx.fill()
+
+    ctx.beginPath()
+    ctx.arc(body.position.x, body.position.y, body.circleRadius, 0, Math.PI * 2)
+    ctx.fillStyle = 'rgba(255, 207, 235, 0.86)'
+    ctx.fill()
+  }
+
   for (const command of commandLayer.activeCommands) {
     const commandEffect = getCommandmentEffect(command.commandId)
     const visual = commandEffect.visualize(command, { nowMs })
     const totalDurationMs = Math.max(1, command.expiresAt - command.createdAt)
     const lifeRatio = Math.max(0, Math.min(1, (command.expiresAt - nowMs) / totalDurationMs))
     const pulse = 0.84 + 0.16 * Math.sin((nowMs - command.createdAt) / 140)
+    const drawZone = (zoneX, zoneY, zoneRadius, zoneVisual) => {
+      ctx.beginPath()
+      ctx.arc(zoneX, zoneY, zoneRadius * pulse, 0, Math.PI * 2)
+      ctx.fillStyle = zoneVisual.fillColor
+      ctx.fill()
 
-    ctx.beginPath()
-    ctx.arc(command.x, command.y, command.radius * pulse, 0, Math.PI * 2)
-    ctx.fillStyle = visual.fillColor
-    ctx.fill()
+      ctx.beginPath()
+      ctx.arc(zoneX, zoneY, Math.max(8, zoneRadius * 0.16), 0, Math.PI * 2)
+      ctx.fillStyle = zoneVisual.coreColor
+      ctx.fill()
 
-    ctx.beginPath()
-    ctx.arc(command.x, command.y, Math.max(8, command.radius * 0.16), 0, Math.PI * 2)
-    ctx.fillStyle = visual.coreColor
-    ctx.fill()
+      ctx.beginPath()
+      ctx.arc(zoneX, zoneY, zoneRadius * lifeRatio, 0, Math.PI * 2)
+      ctx.strokeStyle = zoneVisual.strokeColor
+      ctx.lineWidth = 2
+      ctx.stroke()
+    }
 
-    ctx.beginPath()
-    ctx.arc(command.x, command.y, command.radius * lifeRatio, 0, Math.PI * 2)
-    ctx.strokeStyle = visual.strokeColor
-    ctx.lineWidth = 2
-    ctx.stroke()
+    drawZone(command.x, command.y, command.radius, visual)
+
+    for (const extraZone of visual.extraZones ?? []) {
+      drawZone(extraZone.x, extraZone.y, extraZone.radius, {
+        fillColor: extraZone.fillColor ?? visual.fillColor,
+        strokeColor: extraZone.strokeColor ?? visual.strokeColor,
+        coreColor: extraZone.coreColor ?? visual.coreColor,
+      })
+    }
   }
 
   if (commandLayer.preview.visible) {

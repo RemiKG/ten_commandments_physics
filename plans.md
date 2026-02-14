@@ -261,3 +261,20 @@
   - `npm run lint` passes.
   - `npm run build` passes.
   - `npm run test:e2e` passes.
+
+### 2026-02-14 - Phase 3 Status: First-Pass Ten Mechanics Wired
+- Implemented additional unique mechanics:
+  - Quantum Tunnel: paired portal teleport behavior with anti-loop cooldown.
+  - Superposition: temporary clone body spawned into physics world with tether drift.
+  - Dark Matter: near-invisible bounce zone with impulse trigger cooldown.
+  - The Observer: temporary wall body injection with cleanup on expiry/reset.
+- Rendering updates:
+  - command visualization now supports per-effect auxiliary zones (used by Quantum Tunnel second portal).
+  - clone body visuals added to scene rendering for Superposition readability.
+- Phase 3 milestone status:
+  - all ten commandments now have first-pass distinct effect behavior routed through the modular API.
+  - next pass should focus on balancing, combo interactions, and edge-case cleanup validation.
+- Verification:
+  - `npm run lint` passes.
+  - `npm run build` passes.
+  - `npm run test:e2e` passes.

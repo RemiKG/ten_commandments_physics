@@ -1,6 +1,11 @@
 import Matter from 'matter-js'
+import { WORLD_CONFIG } from '../constants'
 
-const { Body } = Matter
+const { Body, Bodies, World } = Matter
+
+function clamp(value, min, max) {
+  return Math.min(Math.max(value, min), max)
+}
 
 function createBaseZoneEffect({
   radius,
@@ -197,6 +202,264 @@ function createVelocityDampenEffect({
   }
 }
 
+function createQuantumTunnelEffect({ radius, durationMs, cost, fillColor, strokeColor, coreColor }) {
+  const baseZoneEffect = createBaseZoneEffect({
+    radius,
+    durationMs,
+    cost,
+    fillColor,
+    strokeColor,
+    coreColor,
+    effectType: 'quantum_tunnel',
+  })
+
+  return {
+    ...baseZoneEffect,
+    apply({ commandId, nowMs, position, scene }) {
+      const baseInstance = baseZoneEffect.apply({
+        commandId,
+        nowMs,
+        position,
+        scene,
+      })
+
+      const portalOffsetX = position.x < WORLD_CONFIG.width / 2 ? 220 : -220
+      const portalOffsetY = position.y < WORLD_CONFIG.height / 2 ? 120 : -120
+
+      return {
+        ...baseInstance,
+        secondaryPortal: {
+          x: clamp(position.x + portalOffsetX, 80, WORLD_CONFIG.width - 80),
+          y: clamp(position.y + portalOffsetY, 72, WORLD_CONFIG.height - 72),
+        },
+        teleportCooldownUntil: 0,
+      }
+    },
+    update(instance, { scene, nowMs, runState }) {
+      if (runState !== 'running') {
+        return instance
+      }
+
+      const atom = scene.atom
+      const activationRadius = instance.radius * 0.34
+      if (nowMs < instance.teleportCooldownUntil) {
+        return instance
+      }
+
+      const firstPortalDistance = Math.hypot(atom.position.x - instance.x, atom.position.y - instance.y)
+      const secondPortalDistance = Math.hypot(
+        atom.position.x - instance.secondaryPortal.x,
+        atom.position.y - instance.secondaryPortal.y,
+      )
+
+      if (firstPortalDistance < activationRadius) {
+        Body.setPosition(atom, instance.secondaryPortal)
+        return {
+          ...instance,
+          teleportCooldownUntil: nowMs + 420,
+        }
+      }
+
+      if (secondPortalDistance < activationRadius) {
+        Body.setPosition(atom, { x: instance.x, y: instance.y })
+        return {
+          ...instance,
+          teleportCooldownUntil: nowMs + 420,
+        }
+      }
+
+      return instance
+    },
+    visualize(instance) {
+      const baseVisual = baseZoneEffect.visualize(instance)
+      return {
+        ...baseVisual,
+        extraZones: [
+          {
+            x: instance.secondaryPortal.x,
+            y: instance.secondaryPortal.y,
+            radius: instance.radius,
+            fillColor: baseVisual.fillColor,
+            strokeColor: baseVisual.strokeColor,
+            coreColor: baseVisual.coreColor,
+          },
+        ],
+      }
+    },
+  }
+}
+
+function createSuperpositionEffect({ radius, durationMs, cost, fillColor, strokeColor, coreColor }) {
+  const baseZoneEffect = createBaseZoneEffect({
+    radius,
+    durationMs,
+    cost,
+    fillColor,
+    strokeColor,
+    coreColor,
+    effectType: 'superposition',
+  })
+
+  return {
+    ...baseZoneEffect,
+    apply({ commandId, nowMs, position, scene }) {
+      const baseInstance = baseZoneEffect.apply({
+        commandId,
+        nowMs,
+        position,
+        scene,
+      })
+
+      const clone = Bodies.circle(
+        scene.atom.position.x + 20,
+        scene.atom.position.y - 16,
+        scene.atom.circleRadius * 0.78,
+        {
+          label: 'atom_clone',
+          restitution: 0.94,
+          friction: 0.001,
+          frictionAir: 0.003,
+          density: 0.0022,
+        },
+      )
+      Body.setVelocity(clone, {
+        x: scene.atom.velocity.x * 0.92,
+        y: scene.atom.velocity.y * 1.04,
+      })
+      World.add(scene.engine.world, clone)
+
+      return {
+        ...baseInstance,
+        cloneBody: clone,
+      }
+    },
+    update(instance, { scene, runState }) {
+      if (runState !== 'running' || !instance.cloneBody) {
+        return instance
+      }
+
+      const clone = instance.cloneBody
+      const atom = scene.atom
+      const deltaX = atom.position.x - clone.position.x
+      const deltaY = atom.position.y - clone.position.y
+      const distance = Math.hypot(deltaX, deltaY)
+
+      if (distance > 1) {
+        Body.applyForce(clone, clone.position, {
+          x: (deltaX / distance) * 0.000015,
+          y: (deltaY / distance) * 0.000015,
+        })
+      }
+
+      return instance
+    },
+    cleanup(instance, { scene }) {
+      if (instance.cloneBody && scene?.engine?.world) {
+        World.remove(scene.engine.world, instance.cloneBody)
+      }
+    },
+  }
+}
+
+function createDarkMatterEffect({ radius, durationMs, cost, fillColor, strokeColor, coreColor }) {
+  const baseZoneEffect = createBaseZoneEffect({
+    radius,
+    durationMs,
+    cost,
+    fillColor,
+    strokeColor,
+    coreColor,
+    effectType: 'dark_matter',
+  })
+
+  return {
+    ...baseZoneEffect,
+    apply(context) {
+      const baseInstance = baseZoneEffect.apply(context)
+      return {
+        ...baseInstance,
+        nextBounceAllowedAt: context.nowMs,
+      }
+    },
+    update(instance, { scene, nowMs, runState }) {
+      if (runState !== 'running' || nowMs < instance.nextBounceAllowedAt) {
+        return instance
+      }
+
+      const atom = scene.atom
+      const deltaX = atom.position.x - instance.x
+      const deltaY = atom.position.y - instance.y
+      const distance = Math.hypot(deltaX, deltaY)
+      const triggerRadius = instance.radius * 0.5
+
+      if (distance < triggerRadius) {
+        const normalizedX = deltaX / Math.max(1, distance)
+        const normalizedY = deltaY / Math.max(1, distance)
+        Body.applyForce(atom, atom.position, {
+          x: normalizedX * 0.00045,
+          y: normalizedY * 0.00045,
+        })
+
+        return {
+          ...instance,
+          nextBounceAllowedAt: nowMs + 520,
+        }
+      }
+
+      return instance
+    },
+    visualize() {
+      return {
+        fillColor: 'rgba(111, 111, 163, 0.08)',
+        strokeColor: 'rgba(152, 152, 210, 0.52)',
+        coreColor: 'rgba(188, 188, 229, 0.42)',
+      }
+    },
+  }
+}
+
+function createObserverWallEffect({ radius, durationMs, cost, fillColor, strokeColor, coreColor }) {
+  const baseZoneEffect = createBaseZoneEffect({
+    radius,
+    durationMs,
+    cost,
+    fillColor,
+    strokeColor,
+    coreColor,
+    effectType: 'observer',
+  })
+
+  return {
+    ...baseZoneEffect,
+    apply({ commandId, nowMs, position, scene }) {
+      const baseInstance = baseZoneEffect.apply({
+        commandId,
+        nowMs,
+        position,
+        scene,
+      })
+      const tilt = Math.sin((position.x + position.y) * 0.01) * 0.34
+      const observerWall = Bodies.rectangle(position.x, position.y, 132, 14, {
+        isStatic: true,
+        label: 'wall',
+        angle: tilt,
+        chamfer: { radius: 5 },
+      })
+      World.add(scene.engine.world, observerWall)
+
+      return {
+        ...baseInstance,
+        observerWall,
+      }
+    },
+    cleanup(instance, { scene }) {
+      if (instance.observerWall && scene?.engine?.world) {
+        World.remove(scene.engine.world, instance.observerWall)
+      }
+    },
+  }
+}
+
 const noopEffect = createBaseZoneEffect({
   radius: 84,
   durationMs: 3600,
@@ -246,7 +509,7 @@ const effectRegistry = {
     strokeColor: '#9fe2ff',
     coreColor: 'rgba(210, 240, 255, 0.9)',
   }),
-  quantum_tunnel: createBaseZoneEffect({
+  quantum_tunnel: createQuantumTunnelEffect({
     radius: 86,
     durationMs: 3200,
     cost: 1,
@@ -254,7 +517,7 @@ const effectRegistry = {
     strokeColor: '#8affc5',
     coreColor: 'rgba(200, 255, 227, 0.88)',
   }),
-  superposition: createBaseZoneEffect({
+  superposition: createSuperpositionEffect({
     radius: 88,
     durationMs: 3200,
     cost: 1,
@@ -262,7 +525,7 @@ const effectRegistry = {
     strokeColor: '#ff9ad4',
     coreColor: 'rgba(255, 207, 235, 0.9)',
   }),
-  dark_matter: createBaseZoneEffect({
+  dark_matter: createDarkMatterEffect({
     radius: 90,
     durationMs: 3400,
     cost: 1,
@@ -290,7 +553,7 @@ const effectRegistry = {
     strokeColor: '#ff9c9c',
     coreColor: 'rgba(255, 207, 207, 0.9)',
   }),
-  observer: createBaseZoneEffect({
+  observer: createObserverWallEffect({
     radius: 84,
     durationMs: 3200,
     cost: 1,
