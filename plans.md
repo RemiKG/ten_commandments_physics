@@ -368,3 +368,50 @@
   - `npm run build` passes.
 - If Slice A gate passes:
   - begin Slice B implementation for Singularity, Repulsor, and Quantum Tunnel signature visuals.
+
+### 2026-02-14 - Phase 4 Status: Slice B Gate Defined (Priority Signature Trio)
+- Slice B objective:
+  - land unmistakable signature visuals for Singularity, Repulsor, and Quantum Tunnel using the shared Slice A toolkit.
+- Scope for Slice B gate:
+  - Singularity: pull-warp language with inward streaking and center-core emphasis.
+  - Repulsor: outward pulse language with radial blast readability and recoil accents.
+  - Quantum Tunnel: dual-endpoint portal identity with clear entry/exit linkage cues.
+  - each signature includes activation burst plus sustained-state readability while active.
+- Slice B verification protocol:
+  - deploy each of the three commandments in isolation and confirm visual identity remains clear at gameplay speed.
+  - chain all three in one run and confirm overlaps are still understandable on first watch.
+  - restart after chained usage and confirm no signature artifacts remain.
+- Pass criteria for Slice B:
+  - the three effects are distinguishable from each other within one second of activation.
+  - no visual dependency on paused states or slowed simulation.
+  - `npm run lint` passes.
+  - `npm run build` passes.
+- If Slice B gate passes:
+  - proceed to Slice C for coverage of the remaining seven commandments.
+
+### 2026-02-14 - Phase 4 Status: Slice C/D Convergence Plan Locked
+- Slice C objective:
+  - extend distinct signature coverage to Maxwell's Demon, Absolute Zero, Superposition, Dark Matter, Time Dilation, Strong Force, and The Observer.
+- Slice D objective:
+  - unify audience readability layer across all ten mechanics with combo callouts and active-effect tags.
+- Combined convergence rules:
+  - every commandment must preserve readable color/shape contrast when at least two other effects are active nearby.
+  - overlay text cadence must stay brief and non-blocking to core motion readability.
+  - all transient visual entities must be owned by a cleanup path triggered by expire, fail, and restart.
+- Final Phase 4 close gate (post Slice D):
+  - run one full "all ten used" showcase sequence and verify clarity, impact, and cleanup behavior.
+  - verify HUD + overlay state remains synchronized with ammo and run-state transitions.
+  - `npm run lint` passes.
+  - `npm run build` passes.
+- If close gate passes:
+  - mark Phase 4 complete and open Phase 5 tuning focused on balance, clutch moments, and replayability beats.
+
+### 2026-02-14 - Continuous Status: Evergreen Iteration Loop Defined
+- Ongoing loop to keep momentum indefinitely:
+  - pick next smallest visual/readability bottleneck.
+  - implement one focused improvement slice.
+  - verify with `npm run lint` and `npm run build`.
+  - commit milestone with short lowercase message.
+  - append a new progress entry with outcome + next target.
+- Stop condition policy:
+  - no stop by default; continue looping until explicitly redirected or scope is fully shipped.
