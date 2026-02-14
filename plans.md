@@ -332,3 +332,39 @@
   - `npm run build` passes.
 - If gate passes:
   - mark Phase 4 as completed and move active implementation to Phase 5 - Game Feel, Balance, and Viral Loop.
+
+### 2026-02-14 - Phase 4 Status: Milestone Execution Order Locked
+- Delivery sequence for the huge milestone:
+  - Slice A: establish shared VFX primitives and render-layer foundations (pulse ring, burst sparks, trail renderer, overlay channel).
+  - Slice B: ship high-priority command signatures for Singularity, Repulsor, and Quantum Tunnel with clearly differentiated visual language.
+  - Slice C: extend signature coverage to the remaining seven commandments using shared primitives to keep implementation speed high.
+  - Slice D: integrate combo callouts, active-effect tags, and restart/fail transition cleanup for all transient visuals.
+- Why this ordering:
+  - front-load reusable primitives so command-by-command rollout stays fast and stylistically consistent.
+  - validate readability direction early on the three most visually dynamic mechanics before scaling to all ten.
+- Risk watchlist during execution:
+  - particle and trail overdraw degrading frame stability during multi-effect stacking.
+  - readability regression when several command zones overlap in small maze corridors.
+  - stale overlay/VFX artifacts surviving timeout fail or restart transitions.
+- Commit cadence for this phase:
+  - treat each completed slice as a meaningful milestone and run verification + commit before starting the next slice.
+
+### 2026-02-14 - Phase 4 Status: First Execution Checkpoint Defined (Slice A Gate)
+- Slice A objective:
+  - stand up the reusable visual toolkit and layer routing needed by all later commandment juice work.
+- Scope for Slice A gate:
+  - shared burst/pulse/trail primitive modules exist and are callable from effect visualization hooks.
+  - scene render order is explicit for world geometry, active effects, transient particles, and clarity overlays.
+  - lightweight debug toggle exists for quickly verifying layer compositing and cleanup behavior.
+  - restart/fail transitions clear Slice A transient objects reliably.
+- Slice A verification protocol:
+  - trigger at least three different effect types and confirm shared primitives render without ordering glitches.
+  - trigger timeout fail and restart and confirm transient visuals are fully cleared.
+  - run one stress sequence with stacked deployments and confirm no severe frame hitching.
+- Pass criteria for Slice A:
+  - shared visual primitives are reusable by command effects without per-effect duplication.
+  - render layering stays legible under overlapping active commands.
+  - `npm run lint` passes.
+  - `npm run build` passes.
+- If Slice A gate passes:
+  - begin Slice B implementation for Singularity, Repulsor, and Quantum Tunnel signature visuals.
