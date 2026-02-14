@@ -2,12 +2,50 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Matter from 'matter-js'
 import { PALETTE, WORLD_CONFIG } from './constants'
 
-const { Bodies, Body, Composite, Engine, Events, Runner, World } = Matter
+const { Bodies, Body, Composite, Engine, Events, Query, Runner, World } = Matter
 
 const RUN_STATES = {
   running: 'running',
   won: 'won',
   failed: 'failed',
+}
+
+const COMMANDMENT_DEPLOYMENT_CONFIG = {
+  singularity: {
+    radius: 108,
+    durationMs: 4600,
+    effectType: 'radial_force',
+    forceSign: 1,
+    strength: 0.000055,
+    fillColor: 'rgba(171, 109, 255, 0.18)',
+    strokeColor: '#c79bff',
+    coreColor: 'rgba(226, 196, 255, 0.92)',
+  },
+  repulsor: {
+    radius: 108,
+    durationMs: 4600,
+    effectType: 'radial_force',
+    forceSign: -1,
+    strength: 0.00006,
+    fillColor: 'rgba(79, 224, 255, 0.18)',
+    strokeColor: '#7ff0ff',
+    coreColor: 'rgba(197, 251, 255, 0.92)',
+  },
+}
+
+const DEFAULT_DEPLOYMENT_CONFIG = {
+  radius: 84,
+  durationMs: 3600,
+  effectType: 'zone',
+  forceSign: 0,
+  strength: 0,
+  fillColor: 'rgba(255, 209, 102, 0.16)',
+  strokeColor: '#ffd166',
+  coreColor: 'rgba(255, 234, 183, 0.9)',
+}
+
+function getDeploymentConfig(commandId) {
+  return COMMANDMENT_DEPLOYMENT_CONFIG[commandId] ?? DEFAULT_DEPLOYMENT_CONFIG
 }
 
 function createInitialRunState() {
@@ -29,7 +67,86 @@ function createInitialMetrics() {
     runState: RUN_STATES.running,
     wallHits: 0,
     goalEntries: 0,
+    activeEffects: 0,
   }
+}
+
+function createInitialPlacementPreview() {
+  return {
+    commandId: null,
+    visible: false,
+    x: 0,
+    y: 0,
+    isValid: false,
+    reason: '',
+  }
+}
+
+function createInitialPlacementFeedback() {
+  return {
+    active: false,
+    isValid: false,
+    message: 'Drag a commandment card into the simulation.',
+  }
+}
+
+function toWorldPoint(canvas, clientX, clientY) {
+  const rect = canvas.getBoundingClientRect()
+  const isInside =
+    clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom
+
+  if (!isInside) {
+    return null
+  }
+
+  const normalizedX = (clientX - rect.left) / Math.max(1, rect.width)
+  const normalizedY = (clientY - rect.top) / Math.max(1, rect.height)
+
+  return {
+    x: normalizedX * WORLD_CONFIG.width,
+    y: normalizedY * WORLD_CONFIG.height,
+  }
+}
+
+function validatePlacement(engine, scene, activeCommands, commandId, worldPoint) {
+  if (!worldPoint) {
+    return { isValid: false, reason: 'Drag over the simulation stage.' }
+  }
+
+  const commandConfig = getDeploymentConfig(commandId)
+  const margin = Math.max(28, commandConfig.radius * 0.45)
+  if (
+    worldPoint.x < margin ||
+    worldPoint.x > WORLD_CONFIG.width - margin ||
+    worldPoint.y < margin ||
+    worldPoint.y > WORLD_CONFIG.height - margin
+  ) {
+    return { isValid: false, reason: 'Too close to stage boundary.' }
+  }
+
+  const walls = Composite.allBodies(engine.world).filter((body) => body.label === 'wall')
+  if (Query.point(walls, worldPoint).length > 0) {
+    return { isValid: false, reason: 'Cannot place on a wall.' }
+  }
+
+  const goalDistance = Math.hypot(
+    worldPoint.x - scene.goal.position.x,
+    worldPoint.y - scene.goal.position.y,
+  )
+  if (goalDistance < scene.goal.circleRadius + commandConfig.radius * 0.45) {
+    return { isValid: false, reason: 'Too close to goal zone.' }
+  }
+
+  for (const activeCommand of activeCommands) {
+    const separation = Math.hypot(worldPoint.x - activeCommand.x, worldPoint.y - activeCommand.y)
+    const requiredSeparation = commandConfig.radius * 0.55 + activeCommand.radius * 0.55
+
+    if (separation < requiredSeparation) {
+      return { isValid: false, reason: 'Overlaps another commandment zone.' }
+    }
+  }
+
+  return { isValid: true, reason: 'Release to deploy.' }
 }
 
 function pairMatchesLabels(pair, labelOne, labelTwo) {
@@ -86,7 +203,7 @@ function spawnBodies(engine) {
   return { atom, goal, walls, centerBarrier }
 }
 
-function drawWorld(ctx, scene, viewportWidth, viewportHeight) {
+function drawWorld(ctx, scene, viewportWidth, viewportHeight, commandLayer, nowMs) {
   const scaleX = viewportWidth / WORLD_CONFIG.width
   const scaleY = viewportHeight / WORLD_CONFIG.height
 
@@ -145,6 +262,47 @@ function drawWorld(ctx, scene, viewportWidth, viewportHeight) {
     ctx.fill()
   }
 
+  for (const command of commandLayer.activeCommands) {
+    const totalDurationMs = Math.max(1, command.expiresAt - command.createdAt)
+    const lifeRatio = Math.max(0, Math.min(1, (command.expiresAt - nowMs) / totalDurationMs))
+    const pulse = 0.84 + 0.16 * Math.sin((nowMs - command.createdAt) / 140)
+
+    ctx.beginPath()
+    ctx.arc(command.x, command.y, command.radius * pulse, 0, Math.PI * 2)
+    ctx.fillStyle = command.fillColor
+    ctx.fill()
+
+    ctx.beginPath()
+    ctx.arc(command.x, command.y, Math.max(8, command.radius * 0.16), 0, Math.PI * 2)
+    ctx.fillStyle = command.coreColor
+    ctx.fill()
+
+    ctx.beginPath()
+    ctx.arc(command.x, command.y, command.radius * lifeRatio, 0, Math.PI * 2)
+    ctx.strokeStyle = command.strokeColor
+    ctx.lineWidth = 2
+    ctx.stroke()
+  }
+
+  if (commandLayer.preview.visible) {
+    const previewColor = commandLayer.preview.isValid ? 'rgba(33, 246, 182, 0.96)' : 'rgba(255, 133, 158, 0.95)'
+    const previewFill = commandLayer.preview.isValid ? 'rgba(33, 246, 182, 0.16)' : 'rgba(255, 133, 158, 0.16)'
+    const previewConfig = getDeploymentConfig(commandLayer.preview.commandId)
+
+    ctx.beginPath()
+    ctx.arc(commandLayer.preview.x, commandLayer.preview.y, previewConfig.radius, 0, Math.PI * 2)
+    ctx.fillStyle = previewFill
+    ctx.fill()
+
+    ctx.setLineDash([8, 6])
+    ctx.beginPath()
+    ctx.arc(commandLayer.preview.x, commandLayer.preview.y, previewConfig.radius, 0, Math.PI * 2)
+    ctx.strokeStyle = previewColor
+    ctx.lineWidth = 2
+    ctx.stroke()
+    ctx.setLineDash([])
+  }
+
   const speed = Math.hypot(atom.velocity.x, atom.velocity.y)
 
   ctx.beginPath()
@@ -166,8 +324,26 @@ export function useMatterScene() {
   const runnerRef = useRef(null)
   const sceneRef = useRef(null)
   const startTimeRef = useRef(0)
+  const commandInstancesRef = useRef([])
+  const placementPreviewRef = useRef(createInitialPlacementPreview())
+  const commandInstanceIdRef = useRef(1)
   const runStateRef = useRef(createInitialRunState())
   const [metrics, setMetrics] = useState(() => createInitialMetrics())
+  const [placementFeedback, setPlacementFeedback] = useState(() => createInitialPlacementFeedback())
+
+  const updatePlacementFeedback = useCallback((nextFeedback) => {
+    setPlacementFeedback((previousFeedback) => {
+      if (
+        previousFeedback.active === nextFeedback.active &&
+        previousFeedback.isValid === nextFeedback.isValid &&
+        previousFeedback.message === nextFeedback.message
+      ) {
+        return previousFeedback
+      }
+
+      return nextFeedback
+    })
+  }, [])
 
   const resetRunState = useCallback(() => {
     runStateRef.current = createInitialRunState()
@@ -193,9 +369,142 @@ export function useMatterScene() {
     sceneRef.current = spawnBodies(engine)
     sceneRef.current.engine = engine
     startTimeRef.current = performance.now()
+    commandInstancesRef.current = []
+    commandInstanceIdRef.current = 1
+    placementPreviewRef.current = createInitialPlacementPreview()
     resetRunState()
     setMetrics(createInitialMetrics())
-  }, [resetRunState])
+    updatePlacementFeedback(createInitialPlacementFeedback())
+  }, [resetRunState, updatePlacementFeedback])
+
+  const beginPlacementDrag = useCallback(
+    (commandId) => {
+      placementPreviewRef.current = {
+        ...createInitialPlacementPreview(),
+        commandId,
+      }
+      updatePlacementFeedback({
+        active: true,
+        isValid: false,
+        message: 'Drag over the simulation stage.',
+      })
+    },
+    [updatePlacementFeedback],
+  )
+
+  const clearPlacementDrag = useCallback(() => {
+    placementPreviewRef.current = createInitialPlacementPreview()
+    updatePlacementFeedback(createInitialPlacementFeedback())
+  }, [updatePlacementFeedback])
+
+  const updatePlacementDrag = useCallback(
+    (clientX, clientY) => {
+      const canvas = canvasRef.current
+      const engine = engineRef.current
+      const scene = sceneRef.current
+      const preview = placementPreviewRef.current
+
+      if (!canvas || !engine || !scene || !preview.commandId) {
+        return
+      }
+
+      const worldPoint = toWorldPoint(canvas, clientX, clientY)
+      const validation = validatePlacement(
+        engine,
+        scene,
+        commandInstancesRef.current,
+        preview.commandId,
+        worldPoint,
+      )
+
+      placementPreviewRef.current = {
+        commandId: preview.commandId,
+        visible: Boolean(worldPoint),
+        x: worldPoint?.x ?? 0,
+        y: worldPoint?.y ?? 0,
+        isValid: validation.isValid,
+        reason: validation.reason,
+      }
+
+      updatePlacementFeedback({
+        active: true,
+        isValid: validation.isValid,
+        message: validation.reason,
+      })
+    },
+    [updatePlacementFeedback],
+  )
+
+  const deployPlacement = useCallback(
+    (commandId, clientX, clientY) => {
+      const canvas = canvasRef.current
+      const engine = engineRef.current
+      const scene = sceneRef.current
+
+      if (!canvas || !engine || !scene) {
+        return { ok: false, reason: 'Scene is not ready.' }
+      }
+
+      if (runStateRef.current.status !== RUN_STATES.running) {
+        return { ok: false, reason: 'Run is not active.' }
+      }
+
+      const worldPoint = toWorldPoint(canvas, clientX, clientY)
+      const validation = validatePlacement(
+        engine,
+        scene,
+        commandInstancesRef.current,
+        commandId,
+        worldPoint,
+      )
+
+      if (!validation.isValid || !worldPoint) {
+        placementPreviewRef.current = {
+          commandId,
+          visible: Boolean(worldPoint),
+          x: worldPoint?.x ?? 0,
+          y: worldPoint?.y ?? 0,
+          isValid: false,
+          reason: validation.reason,
+        }
+        updatePlacementFeedback({
+          active: true,
+          isValid: false,
+          message: validation.reason,
+        })
+        return { ok: false, reason: validation.reason }
+      }
+
+      const commandConfig = getDeploymentConfig(commandId)
+      const nowMs = performance.now()
+      const commandInstance = {
+        instanceId: commandInstanceIdRef.current,
+        commandId,
+        x: worldPoint.x,
+        y: worldPoint.y,
+        createdAt: nowMs,
+        expiresAt: nowMs + commandConfig.durationMs,
+        radius: commandConfig.radius,
+        effectType: commandConfig.effectType,
+        forceSign: commandConfig.forceSign,
+        strength: commandConfig.strength,
+        fillColor: commandConfig.fillColor,
+        strokeColor: commandConfig.strokeColor,
+        coreColor: commandConfig.coreColor,
+      }
+
+      commandInstanceIdRef.current += 1
+      commandInstancesRef.current = [...commandInstancesRef.current, commandInstance]
+      placementPreviewRef.current = createInitialPlacementPreview()
+      updatePlacementFeedback({
+        active: false,
+        isValid: true,
+        message: 'Commandment deployed.',
+      })
+      return { ok: true }
+    },
+    [updatePlacementFeedback],
+  )
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -291,8 +600,48 @@ export function useMatterScene() {
         canvas.height = targetHeight
       }
 
+      const nextCommandInstances = []
+      for (const command of commandInstancesRef.current) {
+        if (now >= command.expiresAt) {
+          continue
+        }
+
+        if (
+          runStateRef.current.status === RUN_STATES.running &&
+          command.effectType === 'radial_force'
+        ) {
+          const atom = currentScene.atom
+          const deltaX = command.x - atom.position.x
+          const deltaY = command.y - atom.position.y
+          const distance = Math.hypot(deltaX, deltaY)
+
+          if (distance > 2 && distance < command.radius) {
+            const forceMagnitude = command.strength * (1 - distance / command.radius)
+            const normalizedX = deltaX / distance
+            const normalizedY = deltaY / distance
+            Body.applyForce(atom, atom.position, {
+              x: normalizedX * forceMagnitude * command.forceSign,
+              y: normalizedY * forceMagnitude * command.forceSign,
+            })
+          }
+        }
+
+        nextCommandInstances.push(command)
+      }
+      commandInstancesRef.current = nextCommandInstances
+
       context.setTransform(dpr, 0, 0, dpr, 0, 0)
-      drawWorld(context, currentScene, rect.width, rect.height)
+      drawWorld(
+        context,
+        currentScene,
+        rect.width,
+        rect.height,
+        {
+          activeCommands: commandInstancesRef.current,
+          preview: placementPreviewRef.current,
+        },
+        now,
+      )
 
       const elapsedFrameMs = Math.max(1, now - lastFrameTime)
       const fps = 1000 / elapsedFrameMs
@@ -323,6 +672,7 @@ export function useMatterScene() {
           runState: currentRunState.status,
           wallHits: currentRunState.wallHits,
           goalEntries: currentRunState.goalEntries,
+          activeEffects: commandInstancesRef.current.length,
         })
         lastSampleTime = now
       }
@@ -351,8 +701,13 @@ export function useMatterScene() {
   }, [resetRunState, resolveRunState])
 
   return {
+    beginPlacementDrag,
     canvasRef,
+    clearPlacementDrag,
+    deployPlacement,
     metrics,
+    placementFeedback,
     resetWorld,
+    updatePlacementDrag,
   }
 }

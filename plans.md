@@ -178,3 +178,23 @@
   - during a live run, drag and place one commandment, see immediate in-world effect, confirm ammo decrements, then restart and verify state resets cleanly.
 - Immediate next focus:
   - implement the input bridge and placement validator before wiring the first active effect unit.
+
+### 2026-02-14 - Phase 2 Status: First Slice Implemented, Test Gate Passed
+- Implemented:
+  - live drag-and-drop bridge from sidebar cards into simulation world coordinates.
+  - placement validator with immediate valid/invalid visual feedback on stage.
+  - command instance lifecycle scaffold (`place -> active -> expire`) in the simulation loop.
+  - initial active effect units wired:
+    - Singularity radial pull field
+    - Repulsor radial push field
+  - ammo decrement and zero-ammo lockout behavior tied to successful deployments.
+- Runtime behavior confirmed:
+  - no pause/modal planning interruptions; deploys occur during active motion.
+  - restart clears command instances, placement state, and ammo back to baseline.
+- Verification:
+  - `npm run lint` passes.
+  - `npm run build` passes.
+- Remaining for Phase 2 completion:
+  - add click/touch deployment fallback for non-drag environments.
+  - improve feedback copy for invalid placement reasons and post-deploy acknowledgement.
+  - validate deployment flow under win/failed run states and edge drag paths.

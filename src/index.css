@@ -44,7 +44,7 @@ body {
 
 .top-hud {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr)) auto;
+  grid-template-columns: repeat(9, minmax(0, 1fr)) auto;
   gap: 0.75rem;
   align-items: center;
   padding: 0.75rem;
@@ -131,6 +131,15 @@ body {
   margin: 0;
   color: var(--muted);
   font-size: 0.85rem;
+  transition: color 160ms ease;
+}
+
+.panel-subtitle.placement-valid {
+  color: #8efad8;
+}
+
+.panel-subtitle.placement-invalid {
+  color: #ff9eb2;
 }
 
 .commandment-list {
@@ -150,6 +159,22 @@ body {
   border-radius: 10px;
   background: var(--card);
   border: 1px solid rgba(115, 155, 255, 0.2);
+  cursor: grab;
+  transition: border-color 160ms ease, transform 160ms ease, opacity 160ms ease;
+}
+
+.commandment-card:active {
+  cursor: grabbing;
+}
+
+.commandment-card.is-dragging {
+  border-color: rgba(57, 221, 255, 0.95);
+  transform: translateX(2px);
+}
+
+.commandment-card.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .commandment-code {
@@ -195,6 +220,11 @@ body {
   border: 1px solid rgba(115, 155, 255, 0.35);
   background: rgba(9, 11, 29, 0.85);
   box-shadow: inset 0 0 0 1px rgba(57, 221, 255, 0.15), 0 22px 40px rgba(3, 7, 24, 0.45);
+}
+
+.simulation-stage.is-drop-active .canvas-frame {
+  border-color: rgba(57, 221, 255, 0.95);
+  box-shadow: inset 0 0 0 1px rgba(57, 221, 255, 0.42), 0 22px 40px rgba(3, 7, 24, 0.45);
 }
 
 .canvas-frame::before {
