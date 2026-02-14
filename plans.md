@@ -278,3 +278,19 @@
   - `npm run lint` passes.
   - `npm run build` passes.
   - `npm run test:e2e` passes.
+
+### 2026-02-14 - Phase 3 Status: Completed, Commandment Mechanics Baseline Closed
+- Phase close decision:
+  - accepted first-pass distinct behavior for all ten commandments as the completion target for this phase.
+  - locked modular mechanics contract (`apply`, `update`, `cleanup`, `visualize`, `cost`) as the baseline for upcoming juice and balance passes.
+- Phase 3 completion summary:
+  - effect registry fully routes runtime behavior for all commandments with shared lifecycle handling.
+  - distinct first-pass mechanics are in place for Quantum Tunnel, Superposition, Dark Matter, and The Observer in addition to earlier force/zone effects.
+  - render path supports auxiliary per-effect visuals needed for multi-point and spawned-body readability.
+- Verification gate for phase close:
+  - `npm run lint` passes.
+  - `npm run build` passes.
+  - `npm run test:e2e` passes.
+- Exit decision and next active phase:
+  - Phase 3 is closed for current milestone scope.
+  - next active phase is Phase 4 - Juice Pass (Primary Hackathon Differentiator), with immediate focus on high-contrast per-command VFX and viewer-clarity overlays.
