@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Matter from 'matter-js'
 import { PALETTE, WORLD_CONFIG } from './constants'
+import { getCommandmentEffect } from './effects/commandmentEffects'
 
 const { Bodies, Body, Composite, Engine, Events, Query, Runner, World } = Matter
 
@@ -10,42 +11,8 @@ const RUN_STATES = {
   failed: 'failed',
 }
 
-const COMMANDMENT_DEPLOYMENT_CONFIG = {
-  singularity: {
-    radius: 108,
-    durationMs: 4600,
-    effectType: 'radial_force',
-    forceSign: 1,
-    strength: 0.000055,
-    fillColor: 'rgba(171, 109, 255, 0.18)',
-    strokeColor: '#c79bff',
-    coreColor: 'rgba(226, 196, 255, 0.92)',
-  },
-  repulsor: {
-    radius: 108,
-    durationMs: 4600,
-    effectType: 'radial_force',
-    forceSign: -1,
-    strength: 0.00006,
-    fillColor: 'rgba(79, 224, 255, 0.18)',
-    strokeColor: '#7ff0ff',
-    coreColor: 'rgba(197, 251, 255, 0.92)',
-  },
-}
-
-const DEFAULT_DEPLOYMENT_CONFIG = {
-  radius: 84,
-  durationMs: 3600,
-  effectType: 'zone',
-  forceSign: 0,
-  strength: 0,
-  fillColor: 'rgba(255, 209, 102, 0.16)',
-  strokeColor: '#ffd166',
-  coreColor: 'rgba(255, 234, 183, 0.9)',
-}
-
-function getDeploymentConfig(commandId) {
-  return COMMANDMENT_DEPLOYMENT_CONFIG[commandId] ?? DEFAULT_DEPLOYMENT_CONFIG
+function getPlacementProfile(commandId) {
+  return getCommandmentEffect(commandId).placement
 }
 
 function createInitialRunState() {
@@ -113,8 +80,8 @@ function validatePlacement(engine, scene, activeCommands, commandId, worldPoint)
     return { isValid: false, reason: 'Drag over the simulation stage.' }
   }
 
-  const commandConfig = getDeploymentConfig(commandId)
-  const margin = Math.max(28, commandConfig.radius * 0.45)
+  const placementProfile = getPlacementProfile(commandId)
+  const margin = Math.max(28, placementProfile.radius * 0.45)
   if (
     worldPoint.x < margin ||
     worldPoint.x > WORLD_CONFIG.width - margin ||
@@ -133,13 +100,13 @@ function validatePlacement(engine, scene, activeCommands, commandId, worldPoint)
     worldPoint.x - scene.goal.position.x,
     worldPoint.y - scene.goal.position.y,
   )
-  if (goalDistance < scene.goal.circleRadius + commandConfig.radius * 0.45) {
+  if (goalDistance < scene.goal.circleRadius + placementProfile.radius * 0.45) {
     return { isValid: false, reason: 'Too close to goal zone.' }
   }
 
   for (const activeCommand of activeCommands) {
     const separation = Math.hypot(worldPoint.x - activeCommand.x, worldPoint.y - activeCommand.y)
-    const requiredSeparation = commandConfig.radius * 0.55 + activeCommand.radius * 0.55
+    const requiredSeparation = placementProfile.radius * 0.55 + activeCommand.radius * 0.55
 
     if (separation < requiredSeparation) {
       return { isValid: false, reason: 'Overlaps another commandment zone.' }
@@ -263,23 +230,25 @@ function drawWorld(ctx, scene, viewportWidth, viewportHeight, commandLayer, nowM
   }
 
   for (const command of commandLayer.activeCommands) {
+    const commandEffect = getCommandmentEffect(command.commandId)
+    const visual = commandEffect.visualize(command, { nowMs })
     const totalDurationMs = Math.max(1, command.expiresAt - command.createdAt)
     const lifeRatio = Math.max(0, Math.min(1, (command.expiresAt - nowMs) / totalDurationMs))
     const pulse = 0.84 + 0.16 * Math.sin((nowMs - command.createdAt) / 140)
 
     ctx.beginPath()
     ctx.arc(command.x, command.y, command.radius * pulse, 0, Math.PI * 2)
-    ctx.fillStyle = command.fillColor
+    ctx.fillStyle = visual.fillColor
     ctx.fill()
 
     ctx.beginPath()
     ctx.arc(command.x, command.y, Math.max(8, command.radius * 0.16), 0, Math.PI * 2)
-    ctx.fillStyle = command.coreColor
+    ctx.fillStyle = visual.coreColor
     ctx.fill()
 
     ctx.beginPath()
     ctx.arc(command.x, command.y, command.radius * lifeRatio, 0, Math.PI * 2)
-    ctx.strokeStyle = command.strokeColor
+    ctx.strokeStyle = visual.strokeColor
     ctx.lineWidth = 2
     ctx.stroke()
   }
@@ -287,16 +256,16 @@ function drawWorld(ctx, scene, viewportWidth, viewportHeight, commandLayer, nowM
   if (commandLayer.preview.visible) {
     const previewColor = commandLayer.preview.isValid ? 'rgba(33, 246, 182, 0.96)' : 'rgba(255, 133, 158, 0.95)'
     const previewFill = commandLayer.preview.isValid ? 'rgba(33, 246, 182, 0.16)' : 'rgba(255, 133, 158, 0.16)'
-    const previewConfig = getDeploymentConfig(commandLayer.preview.commandId)
+    const previewProfile = getPlacementProfile(commandLayer.preview.commandId)
 
     ctx.beginPath()
-    ctx.arc(commandLayer.preview.x, commandLayer.preview.y, previewConfig.radius, 0, Math.PI * 2)
+    ctx.arc(commandLayer.preview.x, commandLayer.preview.y, previewProfile.radius, 0, Math.PI * 2)
     ctx.fillStyle = previewFill
     ctx.fill()
 
     ctx.setLineDash([8, 6])
     ctx.beginPath()
-    ctx.arc(commandLayer.preview.x, commandLayer.preview.y, previewConfig.radius, 0, Math.PI * 2)
+    ctx.arc(commandLayer.preview.x, commandLayer.preview.y, previewProfile.radius, 0, Math.PI * 2)
     ctx.strokeStyle = previewColor
     ctx.lineWidth = 2
     ctx.stroke()
@@ -366,6 +335,12 @@ export function useMatterScene() {
     }
 
     Composite.clear(engine.world, false, true)
+    for (const command of commandInstancesRef.current) {
+      getCommandmentEffect(command.commandId).cleanup(command, {
+        nowMs: performance.now(),
+        scene: sceneRef.current,
+      })
+    }
     sceneRef.current = spawnBodies(engine)
     sceneRef.current.engine = engine
     startTimeRef.current = performance.now()
@@ -475,22 +450,16 @@ export function useMatterScene() {
         return { ok: false, reason: validation.reason }
       }
 
-      const commandConfig = getDeploymentConfig(commandId)
+      const commandEffect = getCommandmentEffect(commandId)
       const nowMs = performance.now()
       const commandInstance = {
         instanceId: commandInstanceIdRef.current,
-        commandId,
-        x: worldPoint.x,
-        y: worldPoint.y,
-        createdAt: nowMs,
-        expiresAt: nowMs + commandConfig.durationMs,
-        radius: commandConfig.radius,
-        effectType: commandConfig.effectType,
-        forceSign: commandConfig.forceSign,
-        strength: commandConfig.strength,
-        fillColor: commandConfig.fillColor,
-        strokeColor: commandConfig.strokeColor,
-        coreColor: commandConfig.coreColor,
+        ...commandEffect.apply({
+          commandId,
+          nowMs,
+          position: worldPoint,
+          scene,
+        }),
       }
 
       commandInstanceIdRef.current += 1
@@ -602,31 +571,20 @@ export function useMatterScene() {
 
       const nextCommandInstances = []
       for (const command of commandInstancesRef.current) {
+        const commandEffect = getCommandmentEffect(command.commandId)
         if (now >= command.expiresAt) {
+          commandEffect.cleanup(command, { nowMs: now, scene: currentScene })
           continue
         }
 
-        if (
-          runStateRef.current.status === RUN_STATES.running &&
-          command.effectType === 'radial_force'
-        ) {
-          const atom = currentScene.atom
-          const deltaX = command.x - atom.position.x
-          const deltaY = command.y - atom.position.y
-          const distance = Math.hypot(deltaX, deltaY)
-
-          if (distance > 2 && distance < command.radius) {
-            const forceMagnitude = command.strength * (1 - distance / command.radius)
-            const normalizedX = deltaX / distance
-            const normalizedY = deltaY / distance
-            Body.applyForce(atom, atom.position, {
-              x: normalizedX * forceMagnitude * command.forceSign,
-              y: normalizedY * forceMagnitude * command.forceSign,
-            })
-          }
+        const nextCommand = commandEffect.update(command, {
+          nowMs: now,
+          scene: currentScene,
+          runState: runStateRef.current.status,
+        })
+        if (nextCommand) {
+          nextCommandInstances.push(nextCommand)
         }
-
-        nextCommandInstances.push(command)
       }
       commandInstancesRef.current = nextCommandInstances
 
@@ -690,6 +648,12 @@ export function useMatterScene() {
       Runner.stop(runner)
 
       if (engineRef.current) {
+        for (const command of commandInstancesRef.current) {
+          getCommandmentEffect(command.commandId).cleanup(command, {
+            nowMs: performance.now(),
+            scene: sceneRef.current,
+          })
+        }
         Composite.clear(engineRef.current.world, false, true)
         Engine.clear(engineRef.current)
       }

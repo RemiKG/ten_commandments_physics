@@ -229,3 +229,22 @@
 - Phase status:
   - Phase 2 logical test point is satisfied for desktop milestone scope.
   - remaining gap to close later: touch-only device verification.
+
+### 2026-02-14 - Phase 3 Status: Mechanics API Scaffold Started
+- Implemented:
+  - modular commandment effect registry with standardized API per effect:
+    - `apply`
+    - `update`
+    - `cleanup`
+    - `visualize`
+    - `cost`
+  - scene deployment/runtime loop now routes behavior through the effect registry instead of inline command-specific logic.
+  - Singularity and Repulsor remain active force mechanics under the new API.
+  - first-pass placeholder effect units created for the remaining commandments to stabilize composition architecture.
+- Verification:
+  - `npm run lint` passes.
+  - `npm run build` passes.
+  - `npm run test:e2e` passes.
+- Remaining before deeper Phase 3 behavior work:
+  - implement unique gameplay behavior for each placeholder commandment effect.
+  - add per-effect balancing constants and interaction tests beyond deployment smoke coverage.
