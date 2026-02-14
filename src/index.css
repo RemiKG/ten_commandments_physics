@@ -1,0 +1,215 @@
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@400;500;700&display=swap');
+
+:root {
+  --bg-0: #040613;
+  --bg-1: #0e1538;
+  --bg-2: #162458;
+  --panel: rgba(16, 21, 48, 0.85);
+  --panel-border: rgba(115, 155, 255, 0.35);
+  --text: #e9f2ff;
+  --muted: #9db4dc;
+  --accent: #39ddff;
+  --accent-warm: #ffd166;
+  --card: rgba(27, 34, 79, 0.9);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  min-width: 320px;
+  font-family: 'Space Grotesk', sans-serif;
+  color: var(--text);
+  background: radial-gradient(circle at 15% 10%, #1a2d75 0%, var(--bg-0) 55%),
+    linear-gradient(125deg, var(--bg-1) 0%, var(--bg-2) 100%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.game-shell {
+  min-height: 100vh;
+  padding: 1rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.top-hud {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.75rem;
+  border-radius: 14px;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  backdrop-filter: blur(8px);
+}
+
+.hud-group {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.hud-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.hud-value {
+  font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 0.03em;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.hud-reset-button {
+  border: 1px solid rgba(255, 209, 102, 0.4);
+  background: rgba(255, 209, 102, 0.14);
+  color: #fff5df;
+  padding: 0.65rem 1rem;
+  border-radius: 10px;
+  cursor: pointer;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.hud-reset-button:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 209, 102, 0.8);
+  box-shadow: 0 8px 24px rgba(255, 185, 84, 0.2);
+}
+
+.game-body {
+  display: grid;
+  grid-template-columns: minmax(240px, 290px) 1fr;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.commandments-panel {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  padding: 1rem;
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.panel-title {
+  margin: 0;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2rem;
+  letter-spacing: 0.03em;
+}
+
+.panel-subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.commandment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.commandment-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.65rem 0.75rem;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid rgba(115, 155, 255, 0.2);
+}
+
+.commandment-code {
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: rgba(57, 221, 255, 0.2);
+  color: var(--accent);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.1rem;
+  letter-spacing: 0.06em;
+}
+
+.commandment-copy h3 {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.1;
+}
+
+.commandment-copy p {
+  margin: 0.12rem 0 0;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.commandment-ammo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.1rem;
+  color: var(--accent-warm);
+}
+
+.simulation-stage {
+  min-width: 0;
+}
+
+.canvas-frame {
+  position: relative;
+  height: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(115, 155, 255, 0.35);
+  background: rgba(9, 11, 29, 0.85);
+  box-shadow: inset 0 0 0 1px rgba(57, 221, 255, 0.15), 0 22px 40px rgba(3, 7, 24, 0.45);
+}
+
+.canvas-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 20% 10%, rgba(57, 221, 255, 0.2) 0%, rgba(0, 0, 0, 0) 38%);
+}
+
+.simulation-canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 65vh;
+  display: block;
+}
+
+@media (max-width: 980px) {
+  .top-hud {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .game-body {
+    grid-template-columns: 1fr;
+  }
+
+  .simulation-canvas {
+    min-height: 52vh;
+  }
+}
