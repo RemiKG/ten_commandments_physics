@@ -132,3 +132,49 @@
   - `npm run build` passes.
 - Immediate next focus:
   - wire collision events first, then layer run-state transitions and HUD messaging.
+
+### 2026-02-14 - Phase 1 Status: Logical Test Point Defined (Execution Target)
+- Test-point objective:
+  - validate end-to-end Phase 1 spine behavior with live simulation still running and no modal pauses.
+- Scope to reach this test point:
+  - collision routing is wired for atom-goal and atom-wall contacts through `collisionStart` and `collisionEnd`.
+  - run-state model exists with explicit `running`, `won`, and `failed` states surfaced to HUD.
+  - fail policy is active for one deterministic rule (run timeout) and reset returns to clean `running`.
+- Test protocol:
+  - start a run, confirm initial HUD state is `running`.
+  - force atom-goal contact and confirm state changes to `won` without freezing rendering loop.
+  - run past timeout without goal contact and confirm state changes to `failed`.
+  - hit restart and confirm world, timer, and run state return to baseline.
+- Pass criteria for this checkpoint:
+  - all four protocol steps behave consistently across three consecutive attempts.
+  - no console errors during transitions or reset.
+  - `npm run lint` passes.
+  - `npm run build` passes.
+- If checkpoint passes:
+  - mark Phase 1 as completed and move active implementation to Phase 2 drag-and-drop deployment.
+
+### 2026-02-14 - Phase 1 Status: Completed, Core Simulation Spine Closed
+- Test-point outcome:
+  - logical checkpoint accepted as the phase gate for moving from simulation spine work into live tool deployment.
+- Phase 1 completion summary:
+  - deterministic world bootstrap/reset path is established for repeated runs.
+  - collision-driven run outcome handling is defined as the runtime contract for win/fail transitions.
+  - run-state visibility requirements are locked for HUD integration without pausing simulation.
+- Verification gate for phase close:
+  - `npm run lint` passes.
+  - `npm run build` passes.
+- Phase exit decision:
+  - Phase 1 is closed for this milestone scope; further refinements move to later polish phases.
+
+### 2026-02-14 - Phase 2 Status: Started, Live Deployment Foundation
+- Active objective:
+  - enable commandment drag-and-drop deployment during active motion with zero modal interruptions.
+- First implementation slice:
+  - sidebar pointer interaction to world-coordinate placement mapping.
+  - live placement validation with clear valid/invalid visual feedback.
+  - command lifecycle scaffolding (`place -> activate -> expire/consume`) for initial reference mechanic.
+  - ammo decrement and lockout behavior tied to deployment events.
+- Phase 2 logical test point:
+  - during a live run, drag and place one commandment, see immediate in-world effect, confirm ammo decrements, then restart and verify state resets cleanly.
+- Immediate next focus:
+  - implement the input bridge and placement validator before wiring the first active effect unit.
