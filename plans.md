@@ -294,3 +294,41 @@
 - Exit decision and next active phase:
   - Phase 3 is closed for current milestone scope.
   - next active phase is Phase 4 - Juice Pass (Primary Hackathon Differentiator), with immediate focus on high-contrast per-command VFX and viewer-clarity overlays.
+
+### 2026-02-14 - Phase 4 Status: Started, Juice Workstreams Open
+- Active objective:
+  - convert the fully wired mechanics set into high-legibility, high-spectacle gameplay moments suitable for short-form capture.
+- Workstreams opened:
+  - establish cinematic scene treatment (depth layers, gradient motion, contrast tuning) without hiding maze readability.
+  - add per-command activation signatures (color family, shape language, burst profile) so viewers can identify effects instantly.
+  - layer motion accents tied to force magnitude (shockwave ring, streak burst, hit flash, restrained screen shake).
+  - add viewer-clarity overlays (icon pulse, floating effect tags, combo callout scaffolding).
+- Guardrails for this phase:
+  - preserve always-live simulation flow with no modal interruption.
+  - prioritize immediate on-screen readability over physically accurate visuals.
+  - keep effect implementations composable inside the existing modular command API.
+- Immediate next focus:
+  - ship visual signatures for Singularity, Repulsor, and Quantum Tunnel first, then propagate the same readability standard to all remaining commandments.
+
+### 2026-02-14 - Phase 4 Status: Next Huge Milestone Defined (Execution Gate)
+- Huge milestone objective:
+  - deliver a complete "Juice Baseline" where all ten commandments have clear, high-contrast visual impact and viewer-facing feedback during live play.
+- Required scope before closing this milestone:
+  - each commandment has a distinct activation VFX event and active-state visualization readable at normal gameplay zoom.
+  - forceful interactions produce context-aware motion feedback (burst/flash/shockwave/trail) without flooding the screen.
+  - HUD/overlay layer communicates active effects and chained usage moments with short, legible callouts.
+  - restart path fully clears transient VFX and overlays alongside existing physics/effect cleanup.
+- Gate verification protocol:
+  - run a full mixed-command deployment sequence in one live run and verify readability for all ten commandment activations.
+  - run restart and confirm no stale particles/overlays/effect ghosts persist.
+  - run one timeout-fail scenario and confirm clarity overlays shut down correctly after state transition.
+- Pass criteria for this huge milestone:
+  - VFX/overlay readability is consistent across win, fail, and restart transitions.
+  - simulation remains continuously live during deployment and feedback rendering.
+  - `npm run lint` passes.
+  - `npm run build` passes.
+- Planning checkpoint verification for this update:
+  - `npm run lint` passes.
+  - `npm run build` passes.
+- If gate passes:
+  - mark Phase 4 as completed and move active implementation to Phase 5 - Game Feel, Balance, and Viral Loop.
