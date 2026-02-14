@@ -198,3 +198,16 @@
   - add click/touch deployment fallback for non-drag environments.
   - improve feedback copy for invalid placement reasons and post-deploy acknowledgement.
   - validate deployment flow under win/failed run states and edge drag paths.
+
+### 2026-02-14 - Phase 2 Status: Fallback Input Added, Reliability Improved
+- Implemented:
+  - click-to-arm and click-to-place fallback path for command deployment.
+  - shared validation/deploy pipeline between drag-drop and click placement.
+  - armed/dragging UI states for command cards plus active drop-zone highlighting.
+  - auto-clear of placement interaction state when run leaves `running`.
+- Verification:
+  - `npm run lint` passes.
+  - `npm run build` passes.
+- Remaining before declaring Phase 2 complete:
+  - confirm fallback behavior in touch-only browser testing.
+  - run a scripted interaction check that covers drag place, click place, fail state lockout, and restart reset.

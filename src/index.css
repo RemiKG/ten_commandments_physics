@@ -172,6 +172,11 @@ body {
   transform: translateX(2px);
 }
 
+.commandment-card.is-armed {
+  border-color: rgba(255, 209, 102, 0.86);
+  box-shadow: inset 0 0 0 1px rgba(255, 209, 102, 0.28);
+}
+
 .commandment-card.is-disabled {
   opacity: 0.5;
   cursor: not-allowed;

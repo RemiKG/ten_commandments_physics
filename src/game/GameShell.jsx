@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { COMMANDMENTS, createInitialAmmoState } from './constants'
 import { useMatterScene } from './useMatterScene'
 
@@ -14,6 +14,7 @@ function formatSeconds(seconds) {
 
 export function GameShell() {
   const [ammo, setAmmo] = useState(() => createInitialAmmoState())
+  const [armedCommandId, setArmedCommandId] = useState(null)
   const [draggingCommandId, setDraggingCommandId] = useState(null)
   const {
     beginPlacementDrag,
@@ -30,6 +31,7 @@ export function GameShell() {
     () => Object.fromEntries(COMMANDMENTS.map((commandment) => [commandment.id, commandment.name])),
     [],
   )
+  const placementCommandId = draggingCommandId ?? armedCommandId
 
   const totalAmmo = useMemo(
     () => Object.values(ammo).reduce((runningTotal, count) => runningTotal + count, 0),
@@ -38,9 +40,52 @@ export function GameShell() {
 
   const handleReset = () => {
     setAmmo(createInitialAmmoState())
+    setArmedCommandId(null)
     setDraggingCommandId(null)
     clearPlacementDrag()
     resetWorld()
+  }
+
+  useEffect(() => {
+    if (metrics.runState === 'running') {
+      return
+    }
+
+    const cleanupTimer = window.setTimeout(() => {
+      setArmedCommandId(null)
+      setDraggingCommandId(null)
+      clearPlacementDrag()
+    }, 0)
+
+    return () => {
+      window.clearTimeout(cleanupTimer)
+    }
+  }, [clearPlacementDrag, metrics.runState])
+
+  const consumeAmmoForCommandment = (commandmentId) => {
+    setAmmo((previousAmmo) => ({
+      ...previousAmmo,
+      [commandmentId]: Math.max(0, (previousAmmo[commandmentId] ?? 0) - 1),
+    }))
+  }
+
+  const handleCommandClick = (commandmentId) => {
+    const hasAmmo = (ammo[commandmentId] ?? 0) > 0
+    const runIsActive = metrics.runState === 'running'
+    if (!hasAmmo || !runIsActive) {
+      return
+    }
+
+    if (armedCommandId === commandmentId) {
+      setArmedCommandId(null)
+      if (!draggingCommandId) {
+        clearPlacementDrag()
+      }
+      return
+    }
+
+    setArmedCommandId(commandmentId)
+    beginPlacementDrag(commandmentId)
   }
 
   const handleCommandDragStart = (event, commandmentId) => {
@@ -51,6 +96,7 @@ export function GameShell() {
       return
     }
 
+    setArmedCommandId(null)
     setDraggingCommandId(commandmentId)
     beginPlacementDrag(commandmentId)
     event.dataTransfer.effectAllowed = 'copy'
@@ -59,6 +105,11 @@ export function GameShell() {
 
   const handleCommandDragEnd = () => {
     setDraggingCommandId(null)
+    if (armedCommandId) {
+      beginPlacementDrag(armedCommandId)
+      return
+    }
+
     clearPlacementDrag()
   }
 
@@ -81,14 +132,40 @@ export function GameShell() {
 
     const deployment = deployPlacement(commandmentId, event.clientX, event.clientY)
     if (deployment.ok) {
-      setAmmo((previousAmmo) => ({
-        ...previousAmmo,
-        [commandmentId]: Math.max(0, (previousAmmo[commandmentId] ?? 0) - 1),
-      }))
+      consumeAmmoForCommandment(commandmentId)
     }
 
     setDraggingCommandId(null)
     clearPlacementDrag()
+  }
+
+  const handleStageMouseMove = (event) => {
+    if (!armedCommandId) {
+      return
+    }
+
+    updatePlacementDrag(event.clientX, event.clientY)
+  }
+
+  const handleStageClick = (event) => {
+    if (!armedCommandId) {
+      return
+    }
+
+    const deployment = deployPlacement(armedCommandId, event.clientX, event.clientY)
+    if (!deployment.ok) {
+      return
+    }
+
+    consumeAmmoForCommandment(armedCommandId)
+    if ((ammo[armedCommandId] ?? 0) <= 1) {
+      setArmedCommandId(null)
+      clearPlacementDrag()
+      return
+    }
+
+    beginPlacementDrag(armedCommandId)
+    updatePlacementDrag(event.clientX, event.clientY)
   }
 
   const panelSubtitleClassName = placementFeedback.active
@@ -147,13 +224,14 @@ export function GameShell() {
             {COMMANDMENTS.map((commandment) => (
               <li
                 key={commandment.id}
-                className={`commandment-card${(ammo[commandment.id] ?? 0) === 0 ? ' is-disabled' : ''}${draggingCommandId === commandment.id ? ' is-dragging' : ''}`}
+                className={`commandment-card${(ammo[commandment.id] ?? 0) === 0 ? ' is-disabled' : ''}${draggingCommandId === commandment.id ? ' is-dragging' : ''}${armedCommandId === commandment.id ? ' is-armed' : ''}`}
                 draggable={(ammo[commandment.id] ?? 0) > 0 && metrics.runState === 'running'}
                 onDragStart={(event) => handleCommandDragStart(event, commandment.id)}
                 onDragEnd={handleCommandDragEnd}
+                onClick={() => handleCommandClick(commandment.id)}
                 title={
                   (ammo[commandment.id] ?? 0) > 0
-                    ? `Drag to deploy ${commandmentNameById[commandment.id]}.`
+                    ? `Drag or click-to-arm ${commandmentNameById[commandment.id]}.`
                     : `${commandmentNameById[commandment.id]} is out of ammo.`
                 }
               >
@@ -169,10 +247,12 @@ export function GameShell() {
         </aside>
 
         <section
-          className={`simulation-stage${draggingCommandId ? ' is-drop-active' : ''}`}
+          className={`simulation-stage${placementCommandId ? ' is-drop-active' : ''}`}
           aria-label="Simulation"
           onDragOver={handleStageDragOver}
           onDrop={handleStageDrop}
+          onMouseMove={handleStageMouseMove}
+          onClick={handleStageClick}
         >
           <div className="canvas-frame">
             <canvas ref={canvasRef} className="simulation-canvas" />
