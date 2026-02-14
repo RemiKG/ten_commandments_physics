@@ -116,3 +116,19 @@
 - Next active phase:
   - Phase 1 - Core Simulation Spine.
   - immediate focus: collision event pipeline and win/fail state detection on top of the existing world bootstrap/reset path.
+
+### 2026-02-14 - Phase 1 Status: In Progress, Spine Midpoint Logged
+- Completed so far in this phase:
+  - world setup includes maze boundaries/walls, hydrogen player body, and goal sensor in active simulation.
+  - deterministic bootstrap/reset path is in place via shared spawn flow and restart hook.
+- Remaining to reach Phase 1 completion:
+  - implement collision event pipeline (`collisionStart`, `collisionActive`, `collisionEnd`) with label-based routing.
+  - implement win/fail state detection that updates HUD state while the render + physics loops stay active.
+  - define and wire fail condition policy (timeout and/or invalid-state detection) into reset-safe state flow.
+- Phase 1 exit checklist:
+  - collision handlers fire consistently for atom-wall and atom-goal interactions.
+  - win/fail outcomes surface clearly without pausing the real-time simulation.
+  - `npm run lint` passes.
+  - `npm run build` passes.
+- Immediate next focus:
+  - wire collision events first, then layer run-state transitions and HUD messaging.
