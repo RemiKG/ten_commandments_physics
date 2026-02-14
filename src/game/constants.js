@@ -6,6 +6,7 @@ export const WORLD_CONFIG = {
   goalRadius: 28,
   gravity: { x: 0, y: 0 },
   reactSampleMs: 100,
+  runTimeoutSec: 20,
 }
 
 export const PALETTE = {

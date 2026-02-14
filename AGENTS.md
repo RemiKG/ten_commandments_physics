@@ -20,3 +20,11 @@ Lead Architect for **"The 10 Commandments"**: define system structure, gameplay 
 - Effects must be instantly legible on screen for viewers (YouTube Short friendliness).
 - Architecture must support all 10 Commandments as modular, composable mechanics.
 - Scope decisions should favor rapid iteration and polished feel over feature sprawl.
+
+## Delivery Workflow
+- Treat each meaningful implementation checkpoint as a significant milestone.
+- After every significant milestone, run the automatic verification suite before moving on:
+  - `npm run lint`
+  - `npm run build`
+- If checks pass, automatically create a git commit for that milestone before continuing.
+- If checks fail, fix forward until checks pass, then commit.

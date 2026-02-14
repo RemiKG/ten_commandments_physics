@@ -2,7 +2,45 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Matter from 'matter-js'
 import { PALETTE, WORLD_CONFIG } from './constants'
 
-const { Bodies, Body, Composite, Engine, Runner, World } = Matter
+const { Bodies, Body, Composite, Engine, Events, Runner, World } = Matter
+
+const RUN_STATES = {
+  running: 'running',
+  won: 'won',
+  failed: 'failed',
+}
+
+function createInitialRunState() {
+  return {
+    status: RUN_STATES.running,
+    wallHits: 0,
+    goalEntries: 0,
+    resolvedRuntimeSec: null,
+    atomInGoal: false,
+  }
+}
+
+function createInitialMetrics() {
+  return {
+    runtimeSec: 0,
+    timeLeftSec: WORLD_CONFIG.runTimeoutSec,
+    atomSpeed: 0,
+    fps: 0,
+    runState: RUN_STATES.running,
+    wallHits: 0,
+    goalEntries: 0,
+  }
+}
+
+function pairMatchesLabels(pair, labelOne, labelTwo) {
+  const firstLabel = pair.bodyA.label
+  const secondLabel = pair.bodyB.label
+
+  return (
+    (firstLabel === labelOne && secondLabel === labelTwo) ||
+    (firstLabel === labelTwo && secondLabel === labelOne)
+  )
+}
 
 function spawnBodies(engine) {
   const { width, height, wallThickness, atomRadius, goalRadius } = WORLD_CONFIG
@@ -128,11 +166,22 @@ export function useMatterScene() {
   const runnerRef = useRef(null)
   const sceneRef = useRef(null)
   const startTimeRef = useRef(0)
-  const [metrics, setMetrics] = useState({
-    runtimeSec: 0,
-    atomSpeed: 0,
-    fps: 0,
-  })
+  const runStateRef = useRef(createInitialRunState())
+  const [metrics, setMetrics] = useState(() => createInitialMetrics())
+
+  const resetRunState = useCallback(() => {
+    runStateRef.current = createInitialRunState()
+  }, [])
+
+  const resolveRunState = useCallback((nextState, nowMs = performance.now()) => {
+    const currentRunState = runStateRef.current
+    if (currentRunState.status !== RUN_STATES.running) {
+      return
+    }
+
+    currentRunState.status = nextState
+    currentRunState.resolvedRuntimeSec = (nowMs - startTimeRef.current) / 1000
+  }, [])
 
   const resetWorld = useCallback(() => {
     const engine = engineRef.current
@@ -144,7 +193,9 @@ export function useMatterScene() {
     sceneRef.current = spawnBodies(engine)
     sceneRef.current.engine = engine
     startTimeRef.current = performance.now()
-  }, [])
+    resetRunState()
+    setMetrics(createInitialMetrics())
+  }, [resetRunState])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -167,6 +218,51 @@ export function useMatterScene() {
     sceneRef.current = spawnBodies(engine)
     sceneRef.current.engine = engine
     startTimeRef.current = performance.now()
+    resetRunState()
+
+    const handleCollisionStart = (event) => {
+      const currentRunState = runStateRef.current
+
+      for (const pair of event.pairs) {
+        if (pairMatchesLabels(pair, 'atom', 'wall')) {
+          currentRunState.wallHits += 1
+          continue
+        }
+
+        if (pairMatchesLabels(pair, 'atom', 'goal')) {
+          currentRunState.goalEntries += 1
+          currentRunState.atomInGoal = true
+          resolveRunState(RUN_STATES.won)
+        }
+      }
+    }
+
+    const handleCollisionActive = (event) => {
+      for (const pair of event.pairs) {
+        if (!pairMatchesLabels(pair, 'atom', 'goal')) {
+          continue
+        }
+
+        runStateRef.current.atomInGoal = true
+        resolveRunState(RUN_STATES.won)
+        break
+      }
+    }
+
+    const handleCollisionEnd = (event) => {
+      for (const pair of event.pairs) {
+        if (!pairMatchesLabels(pair, 'atom', 'goal')) {
+          continue
+        }
+
+        runStateRef.current.atomInGoal = false
+        break
+      }
+    }
+
+    Events.on(engine, 'collisionStart', handleCollisionStart)
+    Events.on(engine, 'collisionActive', handleCollisionActive)
+    Events.on(engine, 'collisionEnd', handleCollisionEnd)
 
     // Phase 0 ownership contract:
     // 1) Matter.Runner owns fixed-step physics updates.
@@ -204,10 +300,29 @@ export function useMatterScene() {
 
       if (now - lastSampleTime >= WORLD_CONFIG.reactSampleMs) {
         const atom = currentScene.atom
+        const elapsedSec = (now - startTimeRef.current) / 1000
+
+        if (
+          runStateRef.current.status === RUN_STATES.running &&
+          elapsedSec >= WORLD_CONFIG.runTimeoutSec
+        ) {
+          resolveRunState(RUN_STATES.failed, now)
+        }
+
+        const currentRunState = runStateRef.current
+        const displayedRuntimeSec =
+          currentRunState.status === RUN_STATES.running
+            ? elapsedSec
+            : currentRunState.resolvedRuntimeSec ?? elapsedSec
+
         setMetrics({
-          runtimeSec: (now - startTimeRef.current) / 1000,
+          runtimeSec: displayedRuntimeSec,
+          timeLeftSec: Math.max(0, WORLD_CONFIG.runTimeoutSec - displayedRuntimeSec),
           atomSpeed: Math.hypot(atom.velocity.x, atom.velocity.y),
           fps,
+          runState: currentRunState.status,
+          wallHits: currentRunState.wallHits,
+          goalEntries: currentRunState.goalEntries,
         })
         lastSampleTime = now
       }
@@ -219,6 +334,9 @@ export function useMatterScene() {
 
     return () => {
       cancelAnimationFrame(frameHandle)
+      Events.off(engine, 'collisionStart', handleCollisionStart)
+      Events.off(engine, 'collisionActive', handleCollisionActive)
+      Events.off(engine, 'collisionEnd', handleCollisionEnd)
       Runner.stop(runner)
 
       if (engineRef.current) {
@@ -230,7 +348,7 @@ export function useMatterScene() {
       engineRef.current = null
       sceneRef.current = null
     }
-  }, [])
+  }, [resetRunState, resolveRunState])
 
   return {
     canvasRef,
