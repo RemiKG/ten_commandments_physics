@@ -415,3 +415,97 @@
   - append a new progress entry with outcome + next target.
 - Stop condition policy:
   - no stop by default; continue looping until explicitly redirected or scope is fully shipped.
+
+### 2026-02-14 - Phase 5 Status: Execution Gate Predefined (Balance + Viral Loop)
+- Activation condition:
+  - Phase 5 execution starts only after the Phase 4 close gate passes.
+- Phase 5 objective:
+  - tune game feel for dramatic recoveries and short, replayable runs without breaking live-deploy readability.
+- Required scope before closing this phase:
+  - set baseline ammo tuning profile for all ten commandments and one alternate "high-chaos" profile for rapid playtesting swaps.
+  - adjust maze flow so average first-attempt runs resolve quickly while still allowing comeback moments.
+  - add at least three intentional "moment generator" beats:
+    - near-miss surge window
+    - split-lane tension decision
+    - portal comeback setup
+  - ensure restart loop stays instant and deterministic after repeated fail/win cycles.
+- Phase 5 verification protocol:
+  - run five consecutive live runs using mixed command deployment and confirm momentum stays readable.
+  - run one ammo-stress scenario (rapid depletion) and confirm lockout feedback stays clear.
+  - run restart after both win and fail and confirm no stale effect state persists.
+- Pass criteria for Phase 5:
+  - clutch moments appear reliably without requiring pre-planning mode.
+  - run pacing is short-form friendly (clear beginning, pivot, and resolution).
+  - `npm run lint` passes.
+  - `npm run build` passes.
+- If gate passes:
+  - mark Phase 5 complete and move active work to Phase 6 UX/audio/presentation polish.
+
+### 2026-02-14 - Phase 6 Status: Execution Gate Predefined (UX, Audio, Presentation)
+- Activation condition:
+  - begins after Phase 5 pass criteria are accepted.
+- Phase 6 objective:
+  - maximize first-watch comprehension and emotional punch through HUD clarity, SFX layering, and concise onboarding copy.
+- Required scope before closing this phase:
+  - finalize HUD readability for ammo, run state, and active effect context at desktop recording scale.
+  - add layered SFX hooks for deploy, force interaction, collisions, fail, and success transitions.
+  - add lightweight intensity modulation tied to run state transitions.
+  - ship onboarding micro-copy that communicates rules in under ten seconds of reading.
+- Phase 6 verification protocol:
+  - run one no-context observer test and confirm they can explain the core loop after a single run.
+  - run one full command chain and confirm audio and overlays remain synchronized to gameplay events.
+  - verify fail/restart transitions clear or reset all audio and message channels.
+- Pass criteria for Phase 6:
+  - viewers can parse what happened without pause or external explanation.
+  - UX/audio layers reinforce, not obscure, core motion readability.
+  - `npm run lint` passes.
+  - `npm run build` passes.
+- If gate passes:
+  - mark Phase 6 complete and begin Phase 7 stability and ship-readiness work.
+
+### 2026-02-14 - Phase 7 Status: Execution Gate Predefined (Stability + Ship Readiness)
+- Activation condition:
+  - begins after Phase 6 closes.
+- Phase 7 objective:
+  - harden performance and interaction reliability for record-ready demo capture.
+- Required scope before closing this phase:
+  - profile and reduce frame hitches under stacked command deployments.
+  - run cross-browser validation for current target browsers (Chromium and Firefox desktop).
+  - complete bug sweep for command interaction edge cases and reset lifecycle cleanup.
+  - lock a deterministic showcase route for short-form recording.
+- Phase 7 verification protocol:
+  - run stress scenario with overlapping active effects and confirm frame stability remains acceptable.
+  - run browser sanity checks and confirm core deploy/reset loop behaves consistently.
+  - execute full showcase route twice and confirm output is capture-ready both runs.
+- Pass criteria for Phase 7:
+  - no blocking gameplay bugs remain in deploy/update/cleanup paths.
+  - demo sequence is stable and repeatable for capture.
+  - `npm run lint` passes.
+  - `npm run build` passes.
+- If gate passes:
+  - mark core ship readiness complete and optionally open Phase 8 stretch scope.
+
+### 2026-02-14 - Phase 8 Status: Stretch Backlog Prioritized (Time-Permitting Only)
+- Activation condition:
+  - only opens after Phase 7 completion or when spare schedule appears.
+- Stretch priority order:
+  - Priority 1: replay ghost path / highlight marker support for instant recap moments.
+  - Priority 2: alternate visual themes tied to level seed for quick novelty refresh.
+  - Priority 3: score/challenge metadata path that can later plug into leaderboards.
+- Stretch policy:
+  - any stretch item must preserve the always-live loop and cannot regress Phase 7 stability.
+  - if a stretch slice risks schedule, defer immediately and keep ship-ready build intact.
+- Stretch verification baseline:
+  - `npm run lint` passes.
+  - `npm run build` passes.
+
+### 2026-02-14 - Program Status: Roadmap Continued Through Final Phases
+- Current status snapshot:
+  - Phases 0-3 are closed.
+  - Phase 4 is active with Slice A as the immediate execution target.
+  - Phases 5-8 now have explicit gate definitions and pass criteria for uninterrupted forward execution.
+- Verification for this planning continuation update:
+  - `npm run lint` passes.
+  - `npm run build` passes.
+- Next milestone target:
+  - execute and close Phase 4 Slice A, then continue slice-by-slice under the existing verify-and-commit cadence.
